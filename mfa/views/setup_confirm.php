@@ -27,83 +27,86 @@ $oView = Factory::service('View');
             </h1>
         </div>
         <div class="panel__body">
-            <?php
-
-            echo form_open(null, 'id="mfa-form" class="form"');
-            $oView->load('auth/_components/alerts');
-
-            if ($bFormFragment) {
-
-                //  See form.php: the driver JS locates this via [name="action"] and
-                //  sets it before a programmatic form.submit(), which carries no
-                //  button's name/value on its own.
-                ?>
-                <input type="hidden" name="action" value="">
+            <div id="mfa-controls">
                 <?php
 
-                $oUser = $oToken->user();
-                if ($oUser !== null) {
-                    echo $oDriver->getSetupMarkup($oUser, $oPending instanceof \stdClass ? $oPending : (object) (array) $oPending);
+                echo form_open(null, 'id="mfa-form" class="form"');
+                $oView->load('auth/_components/alerts');
+
+                if ($bFormFragment) {
+
+                    //  See form.php: the driver JS locates this via [name="action"] and
+                    //  sets it before a programmatic form.submit(), which carries no
+                    //  button's name/value on its own.
+                    ?>
+                    <input type="hidden" name="action" value="">
+                    <?php
+
+                    $oUser = $oToken->user();
+                    if ($oUser !== null) {
+                        echo $oDriver->getSetupMarkup($oUser, $oPending instanceof \stdClass ? $oPending : (object) (array) $oPending);
+                    }
+
+                } else {
+
+                    if (!empty($oPending->qr_svg)) {
+                        ?>
+                        <div class="text-center">
+                            <?=$oPending->qr_svg?>
+                        </div>
+                        <?php
+                    }
+
+                    if (!empty($oPending->secret)) {
+                        ?>
+                        <p class="text-center">
+                            Secret: <code><?=htmlspecialchars((string) $oPending->secret)?></code>
+                        </p>
+                        <?php
+                    }
+
+                    ?>
+                    <p>Scan the QR code with your authenticator app, then enter the code it shows to confirm setup.</p>
+                    <?php
                 }
 
-            } else {
-
-                if (!empty($oPending->qr_svg)) {
+                if ($bHideCode) {
                     ?>
-                    <div class="text-center">
-                        <?=$oPending->qr_svg?>
+                    <input type="hidden" name="code" id="input-code" value="<?=htmlspecialchars((string) set_value('code'))?>">
+                    <?php
+                } else {
+                    ?>
+                    <div class="form__group">
+                        <label class="form__label" for="input-code">Code</label>
+                        <?=form_input('code', set_value('code'), 'id="input-code" autocomplete="one-time-code" inputmode="numeric" class="form__control"')?>
                     </div>
                     <?php
                 }
 
-                if (!empty($oPending->secret)) {
-                    ?>
-                    <p class="text-center">
-                        Secret: <code><?=htmlspecialchars((string) $oPending->secret)?></code>
-                    </p>
-                    <?php
-                }
-
                 ?>
-                <p>Scan the QR code with your authenticator app, then enter the code it shows to confirm setup.</p>
-                <?php
-            }
-
-            if ($bHideCode) {
-                ?>
-                <input type="hidden" name="code" id="input-code" value="<?=htmlspecialchars((string) set_value('code'))?>">
-                <?php
-            } else {
-                ?>
-                <div class="form__group">
-                    <label class="form__label" for="input-code">Code</label>
-                    <?=form_input('code', set_value('code'), 'id="input-code" autocomplete="one-time-code" inputmode="numeric" class="form__control"')?>
+                <div class="form__group form__group--checkbox-compact">
+                    <?=form_checkbox('remember', true, set_checkbox('remember'), 'id="input-remember"')?>
+                    <label for="input-remember">
+                        Trust this device for <?=htmlspecialchars($sTrustedForLabel)?>
+                    </label>
                 </div>
-                <?php
-            }
-
-            ?>
-            <div class="form__group form__group--checkbox-compact">
-                <?=form_checkbox('remember', true, set_checkbox('remember'), 'id="input-remember"')?>
-                <label for="input-remember">
-                    Trust this device for <?=htmlspecialchars($sTrustedForLabel)?>
-                </label>
+                <p>
+                    <small>
+                        <?=htmlspecialchars($oDriver->getLabel())?> will become your default method. You can change your
+                        default later from your two-factor authentication settings.
+                    </small>
+                </p>
+                <div class="form__actions form__actions--stacked">
+                    <?php if (!$bHideCode) { ?>
+                        <button type="submit" name="action" value="setup_confirm" class="btn btn--block btn--primary">
+                            Confirm and continue
+                        </button>
+                    <?php } ?>
+                </div>
+                <?=form_close()?>
+                <?php $oView->load('mfa/_components/challenge_actions') ?>
             </div>
-            <p>
-                <small>
-                    <?=htmlspecialchars($oDriver->getLabel())?> will become your default method. You can change your
-                    default later from your two-factor authentication settings.
-                </small>
-            </p>
-            <div class="form__actions form__actions--stacked">
-                <?php if (!$bHideCode) { ?>
-                    <button type="submit" name="action" value="setup_confirm" class="btn btn--block btn--primary">
-                        Confirm and continue
-                    </button>
-                <?php } ?>
-            </div>
-            <?=form_close()?>
-            <?php $oView->load('mfa/_components/challenge_actions') ?>
+            <?php $oView->load('mfa/_components/submitting') ?>
         </div>
     </div>
 </div>
